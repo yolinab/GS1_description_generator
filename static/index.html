@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GS1 Name Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #F5F4F1;
+      --white:    #FFFFFF;
+      --ink:      #0F0F0F;
+      --mid:      #5C5C5C;
+      --light:    #9A9A9A;
+      --border:   #E0DDD8;
+      --focus:    #0F0F0F;
+      --err-bg:   #FDF0F0;
+      --err-text: #7A1C1C;
+      --err-br:   #F0C0C0;
+      --ok-bg:    #EDF7F1;
+      --ok-text:  #145C35;
+      --ok-br:    #A8D8BA;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: "Inter", -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Nav ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      height: 52px;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-wordmark {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    .nav-links a {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--mid);
+      text-decoration: none;
+      transition: color 0.12s;
+    }
+    .nav-links a:hover { color: var(--ink); }
+
+    /* ── Main ── */
+    main {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 3.5rem 1.5rem 3rem;
+    }
+
+    .tool-wrap {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .tool-header {
+      margin-bottom: 2rem;
+    }
+
+    .tool-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      color: var(--ink);
+      margin-bottom: 0.4rem;
+    }
+
+    .tool-sub {
+      font-size: 13px;
+      color: var(--mid);
+      line-height: 1.5;
+    }
+
+    /* ── Form ── */
+    .field {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      background: var(--white);
+      color: var(--ink);
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.12s;
+      cursor: pointer;
+    }
+    input[type="file"]:focus { border-color: var(--focus); }
+
+    /* ── Button ── */
+    .btn-run {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: var(--ink);
+      color: var(--white);
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      margin-top: 0.5rem;
+    }
+    .btn-run:hover:not(:disabled) { background: #2a2a2a; }
+    .btn-run:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ── Divider ── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.5rem 0 1rem;
+    }
+
+    /* ── Status / alerts ── */
+    .alert {
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 1rem;
+    }
+    .alert-err  { background: var(--err-bg);  color: var(--err-text); border: 1px solid var(--err-br); }
+    .alert-ok   { background: var(--ok-bg);   color: var(--ok-text);  border: 1px solid var(--ok-br); }
+
+    .hidden { display: none !important; }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Download button ── */
+    .btn-download {
+      display: block;
+      width: 100%;
+      padding: 0.65rem 1rem;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-br);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.12s;
+      margin-top: 0.75rem;
+    }
+    .btn-download:hover { background: #d6eedd; }
+
+    /* ── Bug report link ── */
+    .bug-link {
+      display: block;
+      text-align: center;
+      font-size: 12px;
+      color: var(--light);
+      text-decoration: none;
+      margin-top: 0.5rem;
+      transition: color 0.12s;
+    }
+    .bug-link:hover { color: var(--mid); }
+
+    /* ── Bug modal ── */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal {
+      background: var(--white);
+      border-radius: 10px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 400px;
+      margin: 1rem;
+    }
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.4rem;
+    }
+    .modal-sub {
+      font-size: 12px;
+      color: var(--mid);
+      margin-bottom: 1rem;
+    }
+    textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 0.6rem 0.75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.12s;
+    }
+    textarea:focus { border-color: var(--focus); }
+    .modal-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      justify-content: flex-end;
+    }
+    .btn-secondary {
+      padding: 0.55rem 1rem;
+      background: transparent;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+    .btn-secondary:hover { border-color: var(--mid); }
+    .btn-primary {
+      padding: 0.55rem 1rem;
+      background: var(--ink);
+      color: var(--white);
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .btn-primary:hover { background: #2a2a2a; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-wordmark">GS1 Name Generator</span>
+  <div class="nav-links">
+    <a href="#" id="bugTrigger">Report a bug</a>
+  </div>
+</nav>
+
+<main>
+  <div class="tool-wrap">
+    <div class="tool-header">
+      <h1 class="tool-title">Generate a GS1 report</h1>
+      <p class="tool-sub">Upload your order spreadsheet to produce GS1-compliant short product names.</p>
+    </div>
+
+    <form id="uploadForm">
+      <div class="field">
+        <label for="fileInput">Order file <span style="text-transform:none;font-weight:400;color:var(--light);letter-spacing:0">.xlsx or .xls</span></label>
+        <input type="file" id="fileInput" accept=".xlsx,.xls" required />
+      </div>
+
+      <button type="submit" class="btn-run" id="runBtn">Run Generator</button>
+    </form>
+
+    <hr class="divider" />
+
+    <div id="errorBox" class="alert alert-err hidden"></div>
+    <div id="successBox" class="alert alert-ok hidden"></div>
+    <button id="downloadBtn" class="btn-download hidden">Download output</button>
+
+    <a href="#" class="bug-link" id="bugTrigger2">Something wrong? Report a bug</a>
+  </div>
+</main>
+
+<!-- Bug report modal -->
+<div class="modal-backdrop hidden" id="bugModal">
+  <div class="modal">
+    <p class="modal-title">Report a bug</p>
+    <p class="modal-sub">Describe what went wrong and we'll look into it.</p>
+    <textarea id="bugText" placeholder="What happened?"></textarea>
+    <div id="bugStatus" class="alert hidden" style="margin-top:0.75rem;margin-bottom:0"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="bugCancel">Cancel</button>
+      <button class="btn-primary" id="bugSubmit">Send report</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let _reportB64 = null;
+  let _filename  = "gs1_output.xlsx";
+
+  const form        = document.getElementById("uploadForm");
+  const fileInput   = document.getElementById("fileInput");
+  const runBtn      = document.getElementById("runBtn");
+  const errorBox    = document.getElementById("errorBox");
+  const successBox  = document.getElementById("successBox");
+  const downloadBtn = document.getElementById("downloadBtn");
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.classList.remove("hidden");
+    successBox.classList.add("hidden");
+    downloadBtn.classList.add("hidden");
+  }
+
+  function showSuccess(msg) {
+    successBox.textContent = msg;
+    successBox.classList.remove("hidden");
+    errorBox.classList.add("hidden");
+  }
+
+  function resetStatus() {
+    errorBox.classList.add("hidden");
+    successBox.classList.add("hidden");
+    downloadBtn.classList.add("hidden");
+    _reportB64 = null;
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    resetStatus();
+
+    const file = fileInput.files[0];
+    if (!file) { showError("Please select an Excel file."); return; }
+
+    runBtn.disabled = true;
+    runBtn.innerHTML = '<span class="spinner"></span>Running…';
+
+    const fd = new FormData();
+    fd.append("file", file);
+
+    try {
+      const res  = await fetch("/generate", { method: "POST", body: fd });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.detail || "An unexpected error occurred.");
+        return;
+      }
+
+      _reportB64 = data.report_b64;
+      _filename  = data.filename || "gs1_output.xlsx";
+
+      showSuccess("GS1 names generated successfully. Click below to download.");
+      downloadBtn.classList.remove("hidden");
+
+    } catch (err) {
+      showError("Network error — please try again.");
+    } finally {
+      runBtn.disabled = false;
+      runBtn.textContent = "Run Generator";
+    }
+  });
+
+  downloadBtn.addEventListener("click", () => {
+    if (!_reportB64) return;
+    const bytes  = atob(_reportB64);
+    const arr    = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+    const blob   = new Blob([arr], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url    = URL.createObjectURL(blob);
+    const a      = document.createElement("a");
+    a.href       = url;
+    a.download   = _filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // ── Bug report ──
+  const bugModal  = document.getElementById("bugModal");
+  const bugText   = document.getElementById("bugText");
+  const bugStatus = document.getElementById("bugStatus");
+  const bugSubmit = document.getElementById("bugSubmit");
+
+  function openBug(e) { e.preventDefault(); bugModal.classList.remove("hidden"); bugText.focus(); }
+  document.getElementById("bugTrigger").addEventListener("click", openBug);
+  document.getElementById("bugTrigger2").addEventListener("click", openBug);
+  document.getElementById("bugCancel").addEventListener("click", () => {
+    bugModal.classList.add("hidden");
+    bugStatus.classList.add("hidden");
+    bugText.value = "";
+  });
+  bugModal.addEventListener("click", (e) => { if (e.target === bugModal) bugModal.classList.add("hidden"); });
+
+  bugSubmit.addEventListener("click", async () => {
+    const msg = bugText.value.trim();
+    if (!msg) { bugText.focus(); return; }
+
+    bugSubmit.disabled = true;
+    bugSubmit.textContent = "Sending…";
+
+    try {
+      const res = await fetch("/report-bug", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: msg }),
+      });
+
+      bugStatus.classList.remove("hidden", "alert-err", "alert-ok");
+      if (res.ok) {
+        bugStatus.classList.add("alert-ok");
+        bugStatus.textContent = "Report sent — thank you!";
+        bugText.value = "";
+        setTimeout(() => bugModal.classList.add("hidden"), 2000);
+      } else {
+        bugStatus.classList.add("alert-err");
+        bugStatus.textContent = "Could not send report. Please try again.";
+      }
+    } catch {
+      bugStatus.classList.remove("hidden");
+      bugStatus.classList.add("alert-err");
+      bugStatus.textContent = "Network error. Please try again.";
+    } finally {
+      bugSubmit.disabled = false;
+      bugSubmit.textContent = "Send report";
+    }
+  });
+</script>
+</body>
+</html>
